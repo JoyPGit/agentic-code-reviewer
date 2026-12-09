@@ -1,0 +1,1 @@
+"""MCP server exposing code reviewer retrieval capabilities."""
