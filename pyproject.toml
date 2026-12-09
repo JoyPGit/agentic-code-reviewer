@@ -1,0 +1,22 @@
+[project]
+name = "agentic-code-reviewer"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "JoyPGit", email = "swagatpatra832@gmail.com" }
+]
+requires-python = ">=3.15"
+dependencies = [
+    "langchain-core>=1.9.2",
+    "langgraph>=1.3.0",
+    "pydantic>=2.14.4",
+    "typing-extensions>=4.16.0",
+]
+
+[project.scripts]
+agentic-code-reviewer = "agentic_code_reviewer:main"
+
+[build-system]
+requires = ["uv_build>=0.13.12,<0.14.0"]
+build-backend = "uv_build"

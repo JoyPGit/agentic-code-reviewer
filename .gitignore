@@ -1,0 +1,15 @@
+cat << 'EOF' > .gitignore
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.env
+.env.*
+.idea/
+.vscode/
+.DS_Store
+EOF
+mkdir -p src/agentic_code_reviewer/graphs
+touch src/agentic_code_reviewer/graphs/__init__.py
