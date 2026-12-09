@@ -5,13 +5,7 @@ from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.constants import START, END
 from langgraph.graph import StateGraph
 from langgraph.types import Command, interrupt
-
-class PRReviewState(TypedDict):
-    pr_id: str
-    code_snippet: str
-    findings: Annotated[list[str], operator.add] # accumulating reducer
-    human_approved: bool
-    status: str #(e.g., "pending", "published", "rejected")
+from agentic_code_reviewer.schemas.schema import PRReviewState
 
 # 2. Specialist Subgraph (security_subgraph)
 def scan_secrets(state: PRReviewState) -> dict:
@@ -86,8 +80,12 @@ parent_builder.add_edge("security_review", "approval_gate_node")
 parent_builder.add_edge("publish_node", END)
 parent_builder.add_edge("reject_node", END)
 
+# Compile ONCE
 memory = InMemorySaver()
-graph = parent_builder.compile(checkpointer=memory)
+
+graph = parent_builder.compile(
+    checkpointer=memory
+)
 
 
 if __name__ == "__main__":
@@ -98,6 +96,7 @@ if __name__ == "__main__":
         "findings": [],
         "human_approved": False,
         "status": "pending",
+        "retrieved_docs": [],
     }
 
     paused = graph.invoke(initial_state, config=config)

@@ -46,6 +46,15 @@ documents = [
         },
     ),
     Document(
+        id="security-003",
+        text=(
+            "Never store passwords in plaintext. "
+            "Use Argon2id or bcrypt for secure password "
+            "hashing and unique salts for each password."
+        ),
+        metadata={"category": "security"},
+    ),
+    Document(
         id="architecture-001",
         text=(
             "Use modular architecture with separate retrieval, "
@@ -117,6 +126,11 @@ def search_docs(
         query,
         top_k=top_k,
     )
+
+    print("Abstained:", result.abstained)
+    print("Reason:", result.reason)
+    print("Scores:", result.scores)
+    print("Retrieved IDs:", [doc.id for doc in result.documents])
 
     return {
         "abstained": result.abstained,

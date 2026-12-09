@@ -1,16 +1,9 @@
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.constants import START, END
 from langgraph.graph import StateGraph
-from typing_extensions import TypedDict
-from typing import Annotated, Literal
-import operator
+from agentic_code_reviewer.schemas.schema import ReviewState
+from typing import Literal
 
-
-class ReviewState(TypedDict):
-    code_snippet: str
-    findings: Annotated[list[str], operator.add]
-    attempts: int
-    approved: bool
 
 # takes state as param, of type ReviewState
 # return type -> dict
