@@ -9,7 +9,7 @@ from langgraph.types import Command, interrupt
 class PRReviewState(TypedDict):
     pr_id: str
     code_snippet: str
-    findings: Annotated[list[str], operator.add]
+    findings: Annotated[list[str], operator.add] # accumulating reducer
     human_approved: bool
     status: str #(e.g., "pending", "published", "rejected")
 
