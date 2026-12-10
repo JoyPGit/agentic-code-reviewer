@@ -1,7 +1,13 @@
 """FastAPI endpoints for the agentic code reviewer."""
 
 from __future__ import annotations
+
+import asyncio
+
 from dotenv import load_dotenv
+
+from agentic_code_reviewer.rag.vision_structure import UploadedImage, generate_project_blueprint, \
+    index_blueprint_in_pgvector
 
 # add at the very top before langchain imports
 load_dotenv()
@@ -9,13 +15,12 @@ load_dotenv()
 from contextlib import asynccontextmanager
 from typing import Any
 
-from dotenv import load_dotenv
-from fastapi import FastAPI, HTTPException, status, Request
+from fastapi import FastAPI, HTTPException, status, Request, UploadFile, Form, File
 from fastapi.encoders import jsonable_encoder
 from agentic_code_reviewer.schemas.schema import (
     ResumeRequest,
     ReviewRequest,
-    ReviewResponse,
+    ReviewResponse, StructureFromImagesResponse,
 )
 
 from langgraph.types import Command
@@ -29,12 +34,14 @@ from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 # 1. import Pydantic v2 request/response schemas from schema
 
 
-
 ## Add db connection
 DATABASE_URL = os.getenv(
     "DATABASE_URL",
     "postgresql://acr_user:acr_pass@localhost:5433/acr_db",
 )
+
+
+
 
 # AsyncPostgresSaver.from_conn_string(...) is entered.
 # await checkpointer.setup() runs.
@@ -238,6 +245,74 @@ async def resume_review(request : Request,  payload: ResumeRequest) -> ReviewRes
         findings=result.get("findings", []),
         interrupt_payload=interrupt_payload,
         retrieved_docs=result.get("retrieved_docs", []),
+    )
+
+
+ALLOWED_IMAGE_TYPES = {"image/png", "image/jpeg", "image/webp"}
+MAX_IMAGE_BYTES = 10 * 1024 * 1024  # 10 MB per file
+@app.post(
+    "/rag/structure-from-images",
+    response_model=StructureFromImagesResponse,
+    status_code=status.HTTP_200_OK,
+)
+async def structure_from_images(
+    files: list[UploadFile] = File(...),
+    prompt_context: str | None = Form(default=None),
+    index_into_rag: bool = Form(default=True),
+) -> StructureFromImagesResponse:
+    if not files:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Upload at least one image.",
+        )
+
+    uploaded: list[UploadedImage] = []
+    for upload in files:
+        content_type = (upload.content_type or "").lower()
+        if content_type not in ALLOWED_IMAGE_TYPES:
+            raise HTTPException(
+                status_code=status.HTTP_415_UNSUPPORTED_MEDIA_TYPE,
+                detail=f"Unsupported image type '{content_type}' for {upload.filename}.",
+            )
+        raw = await upload.read()
+        if not raw:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail=f"Empty file uploaded: {upload.filename}.",
+            )
+        if len(raw) > MAX_IMAGE_BYTES:
+            raise HTTPException(
+                status_code=status.HTTP_413_CONTENT_TOO_LARGE,
+                detail=f"Image {upload.filename} exceeds 10 MB limit.",
+            )
+        uploaded.append(
+            UploadedImage(
+                filename=upload.filename or "image",
+                mime_type=content_type,
+                data=raw,
+            )
+        )
+
+    blueprint = await asyncio.to_thread(
+        generate_project_blueprint,
+        uploaded,
+        prompt_context,
+    )
+
+    indexed_chunks = 0
+    if index_into_rag:
+        indexed_chunks = await asyncio.to_thread(
+            index_blueprint_in_pgvector,
+            blueprint,
+        )
+
+    return StructureFromImagesResponse(
+        project_name=blueprint.project_name,
+        summary=blueprint.summary,
+        tree=blueprint.tree,
+        files=[f.model_dump() for f in blueprint.files],
+        architecture_notes=blueprint.architecture_notes,
+        indexed_chunks=indexed_chunks,
     )
 
 

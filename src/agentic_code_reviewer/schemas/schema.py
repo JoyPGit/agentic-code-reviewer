@@ -41,3 +41,11 @@ class PRReviewState(TypedDict):
     status: str
     retrieved_docs: list[str]
 
+
+class StructureFromImagesResponse(BaseModel):
+    project_name: str
+    summary: str
+    tree: str
+    files: list[dict[str, Any]]
+    architecture_notes: list[str]
+    indexed_chunks: int
