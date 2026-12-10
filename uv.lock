@@ -15,6 +15,9 @@ dependencies = [
     { name = "fastmcp" },
     { name = "langchain-core" },
     { name = "langgraph" },
+    { name = "langgraph-checkpoint-postgres" },
+    { name = "pgvector" },
+    { name = "psycopg", extra = ["binary"] },
     { name = "pydantic" },
     { name = "typing-extensions" },
     { name = "uvicorn" },
@@ -31,6 +34,9 @@ requires-dist = [
     { name = "fastmcp", specifier = ">=4.2.7" },
     { name = "langchain-core", specifier = ">=1.9.2" },
     { name = "langgraph", specifier = ">=1.3.0" },
+    { name = "langgraph-checkpoint-postgres", specifier = ">=3.2.1" },
+    { name = "pgvector", specifier = ">=0.5.1" },
+    { name = "psycopg", extras = ["binary"], specifier = ">=3.3.10" },
     { name = "pydantic", specifier = ">=2.14.4" },
     { name = "typing-extensions", specifier = ">=4.16.0" },
     { name = "uvicorn", specifier = ">=0.56.0" },
@@ -698,6 +704,21 @@ wheels = [
 ]
 
 [[package]]
+name = "langgraph-checkpoint-postgres"
+version = "3.2.1"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "langgraph-checkpoint" },
+    { name = "orjson" },
+    { name = "psycopg" },
+    { name = "psycopg-pool" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/72/16/1ac32b1d315f96db9a8cb93f427fcdbfb48e1d65409c0af8e29fbc0f26b7/langgraph_checkpoint_postgres-3.2.1.tar.gz", hash = "sha256:d1485fd1d6741fa7dde149a3c8e4373b3cb96c8c46f4140fb907ad79ea8130c3", size = 166488, upload-time = "2026-11-14T01:38:53.082Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/3d/60/0ad36f48e12d646731108bd8485f5bd494347738f0b274f0c31a89205cdb/langgraph_checkpoint_postgres-3.2.1-py3-none-any.whl", hash = "sha256:77163c33d76c4f4da0362e544ea19350e1acbfd7f612c4152d207af82501aa91", size = 56300, upload-time = "2026-11-14T01:38:51.893Z" },
+]
+
+[[package]]
 name = "langgraph-prebuilt"
 version = "1.1.3"
 source = { registry = "https://pypi.org/simple" }
@@ -891,6 +912,15 @@ wheels = [
 ]
 
 [[package]]
+name = "pgvector"
+version = "0.5.1"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/f8/23/96aa38899fbf8e103766db608d6e42acac269a96e08f3003fe9da3396fed/pgvector-0.5.1.tar.gz", hash = "sha256:94998a54b801b1075d623b8fa677fcb8210a7977b88f8e2203ab115c155af2e4", size = 35714, upload-time = "2026-10-09T01:50:22.779Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/a2/8d/a9c2a531da0ebb54b4a7174450e8534a39db112a141ae3a437de28420111/pgvector-0.5.1-py3-none-any.whl", hash = "sha256:ec5bcd5ffaefe6ecb2dcc9564ca921d284564b969183bc837a144604773af8ea", size = 31056, upload-time = "2026-10-09T01:50:21.614Z" },
+]
+
+[[package]]
 name = "platformdirs"
 version = "4.14.10"
 source = { registry = "https://pypi.org/simple" }
@@ -906,6 +936,53 @@ source = { registry = "https://pypi.org/simple" }
 sdist = { url = "https://files.pythonhosted.org/packages/bf/db/7fc19e6f2dc92a966727031389fc2e08b558f0f25eb7403c1119ad4713cd/pluggy-1.7.0.tar.gz", hash = "sha256:d1eaa46ebb595891b860ab086b4d09c8588af65ebd4361b8e8f4bb8920b90ba8", size = 123304, upload-time = "2026-10-15T09:50:58.343Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/40/9e/2b38731e0fc536806f16490e1a12d7f0dc2a1235aa8cc07bcc75416a7daa/pluggy-1.7.0-py3-none-any.whl", hash = "sha256:7dd7b0d8832ba3cb632c306926ded123429211b83641b35dc5c41ad2d34f9bec", size = 27082, upload-time = "2026-10-15T09:50:56.808Z" },
+]
+
+[[package]]
+name = "psycopg"
+version = "3.3.10"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "tzdata", marker = "sys_platform == 'win32'" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ec/4b/efb6c1e76188dac8eae5cf0f097eac7fc0af28691225bb673e3a19804a30/psycopg-3.3.10.tar.gz", hash = "sha256:29583a16c32c3472839df753e4297ce1b02511b3b0204d7f8e90c53de6a1d972", size = 179912, upload-time = "2026-12-08T10:27:06.183Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/1d/e2/120aaa052dc648146e36ff001181b0611d15bd5b8121b16a510cf5b37b84/psycopg-3.3.10-py3-none-any.whl", hash = "sha256:a0c6910e905c0bf28ece8a5c6374ecacdb21c32938dc376090add4b59b433440", size = 228268, upload-time = "2026-12-08T10:21:42.124Z" },
+]
+
+[package.optional-dependencies]
+binary = [
+    { name = "psycopg-binary", marker = "implementation_name != 'pypy'" },
+]
+
+[[package]]
+name = "psycopg-binary"
+version = "3.3.10"
+source = { registry = "https://pypi.org/simple" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/5f/a9/32474264f7c927e872c2d12bfeeae2bd73114faf2c38a0cda346866baf7b/psycopg_binary-3.3.10-cp315-cp315-macosx_10_15_x86_64.whl", hash = "sha256:5ec9393e4b0c7f08ea9807fb6026f264f789c0551e14dd21d16b0de6cbea6652", size = 4063611, upload-time = "2026-12-08T10:26:05.653Z" },
+    { url = "https://files.pythonhosted.org/packages/a7/12/783b98e1384055106bb6d1ea375a3320cc9289d488555d99e5b203d17d46/psycopg_binary-3.3.10-cp315-cp315-macosx_11_0_arm64.whl", hash = "sha256:d8bcb2e6caa04d44c2d04f26ff3295056b1b4fc3c162ff04365d49754fe9bdaa", size = 4125414, upload-time = "2026-12-08T10:26:09.135Z" },
+    { url = "https://files.pythonhosted.org/packages/64/c3/af01cb9add4f23e03b08dd983746464c6cdddd1ee9ad40dbc39e65dd8025/psycopg_binary-3.3.10-cp315-cp315-manylinux2014_ppc64le.manylinux_2_17_ppc64le.whl", hash = "sha256:4c14e2e81794fa67225322df42ea69348f7d076bce62c450b9e0a156ffa0d9f2", size = 4223251, upload-time = "2026-12-08T10:26:13.498Z" },
+    { url = "https://files.pythonhosted.org/packages/89/f8/6f8952c35f8c461fe93de3052c182d319cb2b28cdec1a83694747d6a6dea/psycopg_binary-3.3.10-cp315-cp315-manylinux2014_x86_64.manylinux_2_17_x86_64.whl", hash = "sha256:7684a1b0fad57299fa7f3d54155b77afb4198601558b9fa7e870ef04d009980b", size = 3927921, upload-time = "2026-12-08T10:26:16.857Z" },
+    { url = "https://files.pythonhosted.org/packages/51/64/faa6f4d461f6ea0f8ca8257087e2dd4c17026773a77513586b8e210c2c63/psycopg_binary-3.3.10-cp315-cp315-manylinux_2_27_aarch64.manylinux_2_28_aarch64.whl", hash = "sha256:915347ce8d8d7f15f055a2d36616d5faaed6a77cc746f08c342372189b0b083d", size = 4149733, upload-time = "2026-12-08T10:26:20.339Z" },
+    { url = "https://files.pythonhosted.org/packages/98/a9/801243bfb4e34db1e7c6b0d19c76a5495876842d9b6c20ad58a5c2acd0a5/psycopg_binary-3.3.10-cp315-cp315-manylinux_2_38_riscv64.manylinux_2_39_riscv64.whl", hash = "sha256:481fc9716daf72976ef745992cf7a4fdcbb3449c018a108bf9e726248b361fd6", size = 3567648, upload-time = "2026-12-08T10:26:25.218Z" },
+    { url = "https://files.pythonhosted.org/packages/2a/e2/65065e899c5ee5c01d894cdec41731b793d001034b1b8510d4c14e7ead12/psycopg_binary-3.3.10-cp315-cp315-musllinux_1_2_aarch64.whl", hash = "sha256:e0a65da830937d6b162dcdc1e4dc1fe33ba036e1ba28a35f08270b10f4042bb2", size = 3913240, upload-time = "2026-12-08T10:26:42.104Z" },
+    { url = "https://files.pythonhosted.org/packages/7a/45/746893ca5ebebb3040f32e1faa86bdbd865d367aed1d5012c7ebf329397c/psycopg_binary-3.3.10-cp315-cp315-musllinux_1_2_ppc64le.whl", hash = "sha256:5c9f8c8bfd6c96c173a774e80f24008210f689d01e368c777a6e0fcd81ab3208", size = 3593437, upload-time = "2026-12-08T10:26:50.244Z" },
+    { url = "https://files.pythonhosted.org/packages/32/eb/867ffc880140176f805f78a5f62c33477ceee0ee796111ffc5d8fe18c43d/psycopg_binary-3.3.10-cp315-cp315-musllinux_1_2_riscv64.whl", hash = "sha256:0337fd690ffd6f1ed4086b4f5325cc93079f477ebf802321f41df5a84843745d", size = 3328157, upload-time = "2026-12-08T10:26:55.157Z" },
+    { url = "https://files.pythonhosted.org/packages/68/4d/34d5b95671af2318abb776476be489de9a9764ab035e8f067e823d98044f/psycopg_binary-3.3.10-cp315-cp315-musllinux_1_2_x86_64.whl", hash = "sha256:3c7927d2790f22c86e81087ba35a6ded7b39ef48a6c37754b06760c7ac46132e", size = 3634731, upload-time = "2026-12-08T10:26:59.541Z" },
+    { url = "https://files.pythonhosted.org/packages/cb/59/268546abf05975f4e7979589669474a3d663d0d3c5fb947718c8f97d7562/psycopg_binary-3.3.10-cp315-cp315-win_amd64.whl", hash = "sha256:bb52a7f5b5c62f624c8d644a9bbbbbd67b1440c7aec9acf3db85174e508ac35d", size = 3011522, upload-time = "2026-12-08T10:27:03.58Z" },
+]
+
+[[package]]
+name = "psycopg-pool"
+version = "3.3.4"
+source = { registry = "https://pypi.org/simple" }
+dependencies = [
+    { name = "typing-extensions" },
+]
+sdist = { url = "https://files.pythonhosted.org/packages/ec/f4/bc762708d6dafd1038b15bd4c933cfa4ed9074af3fae9c79991db4858856/psycopg_pool-3.3.4.tar.gz", hash = "sha256:ef1db57fb80c10f7a9bd378fc076a528daf16c1bc6175ca2dedf938ccf05b01f", size = 33892, upload-time = "2026-12-08T10:27:08.997Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/f5/e4/1f7849571176e45c606c1ee06d9a47963a21ec32bf6e1d9e1bbddcb2fc29/psycopg_pool-3.3.4-py3-none-any.whl", hash = "sha256:be97c68ac0bf7c9eb95cd9640a5844e0eff3c5151df8805894d8873f30a8cecd", size = 42507, upload-time = "2026-12-08T10:27:04.944Z" },
 ]
 
 [[package]]
@@ -1291,6 +1368,15 @@ dependencies = [
 sdist = { url = "https://files.pythonhosted.org/packages/ff/50/0195198eb1d75bab716bb0a813abea4cc394bfa17a92a189f021a34859af/typing_inspection-0.4.5.tar.gz", hash = "sha256:7f16c411e7930dc79596d42ab44672a3fe5f60eb34b781a1647e7872363120c7", size = 81194, upload-time = "2026-11-04T14:13:23.774Z" }
 wheels = [
     { url = "https://files.pythonhosted.org/packages/de/0c/ea2544850a7c135e15033a5c7a8e7211136184b7ae63e2239d557c2b3019/typing_inspection-0.4.5-py3-none-any.whl", hash = "sha256:bc210535442b39e1bf2805e0c7a17dfd6a4ace760c84c7f7d16245d23a6b1c39", size = 14874, upload-time = "2026-11-04T14:13:22.616Z" },
+]
+
+[[package]]
+name = "tzdata"
+version = "2026.6"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/7a/29/6a1391d31cd00ff9e927215a224a880e1e84e826b64ba80a499e51c074d8/tzdata-2026.6.tar.gz", hash = "sha256:85d2cd9c09f81f0bb29db27759fc83af4f1e620efb814f8c5bf8b4cc4feece6d", size = 201017, upload-time = "2026-10-28T09:57:09.137Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/0a/66/9a06c2227fedfd4919f0eaaa8b94377d9730882a7e4f95823c9a331ab5e1/tzdata-2026.6-py2.py3-none-any.whl", hash = "sha256:0a10eec6e13ef16b627fabed9a5f2ba61a62b1c67f327305f4e7e412a70b4aec", size = 348210, upload-time = "2026-10-28T09:57:07.276Z" },
 ]
 
 [[package]]

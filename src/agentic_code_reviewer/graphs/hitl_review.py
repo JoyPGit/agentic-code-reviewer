@@ -1,11 +1,15 @@
 import operator
 from typing import TypedDict, Annotated, Literal
 
+from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.constants import START, END
 from langgraph.graph import StateGraph
 from langgraph.types import Command, interrupt
-from agentic_code_reviewer.schemas.schema import PRReviewState
+from agentic_code_reviewer.schemas.schema import PRReviewState, ReviewState
+
+
+# 1. Import from StateGraph form graph
 
 # 2. Specialist Subgraph (security_subgraph)
 def scan_secrets(state: PRReviewState) -> dict:
@@ -24,7 +28,7 @@ def scan_injection(state: PRReviewState) -> dict:
 sub_builder = StateGraph(PRReviewState)
 sub_builder.add_node("scan_secrets", scan_secrets)
 sub_builder.add_node("scan_injection", scan_injection)
-
+# START -> scan_injection -> scan_secrets -> END
 sub_builder.add_edge(START, "scan_secrets")
 sub_builder.add_edge("scan_secrets", "scan_injection")
 sub_builder.add_edge("scan_injection", END)
@@ -67,26 +71,37 @@ def publish_node(state: PRReviewState) -> dict:
 def reject_node(state: PRReviewState) -> dict:
     return {"status": "rejected"}
 
-# Build and Compile Parent Graph
-parent_builder = StateGraph(PRReviewState)
+## add return type -> StateGraph
+def build_parent_graph() -> StateGraph:
+    # Build and Compile Parent Graph
+    parent_builder = StateGraph(PRReviewState)
+    # security sub-graph is named as node security_review
+    parent_builder.add_node("security_review", security_subgraph)
+    parent_builder.add_node("approval_gate_node", approval_gate_node)
+    parent_builder.add_node("publish_node", publish_node)
+    parent_builder.add_node("reject_node", reject_node)
+    # START -> enters sub graph (security_review)
+    parent_builder.add_edge(START, "security_review")
+    parent_builder.add_edge("security_review", "approval_gate_node")
+    parent_builder.add_edge("publish_node", END)
+    parent_builder.add_edge("reject_node", END)
+    return parent_builder
 
-parent_builder.add_node("security_review", security_subgraph)
-parent_builder.add_node("approval_gate_node", approval_gate_node)
-parent_builder.add_node("publish_node", publish_node)
-parent_builder.add_node("reject_node", reject_node)
-
-parent_builder.add_edge(START, "security_review")
-parent_builder.add_edge("security_review", "approval_gate_node")
-parent_builder.add_edge("publish_node", END)
-parent_builder.add_edge("reject_node", END)
 
 # Compile ONCE
-memory = InMemorySaver()
+# remove in-memory, will use pgvector
+# memory = InMemorySaver()
 
-graph = parent_builder.compile(
-    checkpointer=memory
-)
+def build_review_graph(checkpointer: BaseCheckpointSaver | None = None):
+    builder = build_parent_graph()
 
+    # builder.add_node(...)
+    # builder.add_edge(...)
+
+    return builder.compile(checkpointer=checkpointer or InMemorySaver())
+
+
+graph = build_review_graph()
 
 if __name__ == "__main__":
     config = {"configurable": {"thread_id": "pr-202"}}
@@ -102,7 +117,10 @@ if __name__ == "__main__":
     paused = graph.invoke(initial_state, config=config)
     print("Interrupt payload:", paused.get("__interrupt__"))
     print("Next node while paused:", graph.get_state(config).next)
-
+    # Second invoke loads the checkpoint for "pr-202" and
+    # resumes the checkpointed execution for this thread_id and
+    # supplies {"approved": True} as the result of the active
+    # interrupt()."
     final_state = graph.invoke(Command(resume={"approved": True}), config=config)
     print("Final status:", final_state["status"])
     print("Accumulated findings:", final_state["findings"])

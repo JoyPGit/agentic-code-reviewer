@@ -127,10 +127,10 @@ def search_docs(
         top_k=top_k,
     )
 
-    print("Abstained:", result.abstained)
-    print("Reason:", result.reason)
-    print("Scores:", result.scores)
-    print("Retrieved IDs:", [doc.id for doc in result.documents])
+    # print("Abstained:", result.abstained)
+    # print("Reason:", result.reason)
+    # print("Scores:", result.scores)
+    # print("Retrieved IDs:", [doc.id for doc in result.documents])
 
     return {
         "abstained": result.abstained,
@@ -154,7 +154,7 @@ def search_docs(
 @mcp.resource("repo://corpus/stats")
 def corpus_stats() -> dict:
     """Return read-only statistics about the retrieval corpus."""
-
+    # corpus from the documents json above
     metadata_keys = sorted({
         key
         for doc in documents
@@ -184,8 +184,8 @@ if __name__ == "__main__":
 #     B --> C   [HybridRetriever]
 #     C --> D   [BM25 Retrieval]
 #     D --> E   {Relevant document?}
-#     E -->|Yes| F[Return documents and scores]
-#     E -->|No| G[Return abstention]
-#     F --> H[Structured JSON]
+#     E --> Yes -> F[Return documents and scores]
+#     E --> No  -> G[Return abstention]
+#     F --> H   [Structured JSON]
 #     G --> H
 #     H --> A

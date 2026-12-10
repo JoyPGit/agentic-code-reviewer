@@ -1,10 +1,16 @@
 """FastAPI endpoints for the agentic code reviewer."""
 
 from __future__ import annotations
+from dotenv import load_dotenv
 
+# add at the very top before langchain imports
+load_dotenv()
+
+from contextlib import asynccontextmanager
 from typing import Any
 
-from fastapi import FastAPI, HTTPException, status
+from dotenv import load_dotenv
+from fastapi import FastAPI, HTTPException, status, Request
 from fastapi.encoders import jsonable_encoder
 from agentic_code_reviewer.schemas.schema import (
     ResumeRequest,
@@ -15,10 +21,30 @@ from agentic_code_reviewer.schemas.schema import (
 from langgraph.types import Command
 
 from agentic_code_reviewer.rag import HybridRetriever
-# API needs the PR review graph, not the iterative review-loop graph.
-from agentic_code_reviewer.graphs.hitl_review import graph
+# API needs the PR review graph from hitl, not the iterative review-loop graph.
+from agentic_code_reviewer.graphs.hitl_review import build_review_graph
+import os
+from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
 # 1. import Pydantic v2 request/response schemas from schema
+
+
+
+## Add db connection
+DATABASE_URL = os.getenv(
+    "DATABASE_URL",
+    "postgresql://acr_user:acr_pass@localhost:5433/acr_db",
+)
+
+# AsyncPostgresSaver.from_conn_string(...) is entered.
+# await checkpointer.setup() runs.
+# app.state.review_graph stays
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    async with AsyncPostgresSaver.from_conn_string(DATABASE_URL) as checkpointer:
+        await checkpointer.setup()
+        app.state.review_graph = build_review_graph(checkpointer=checkpointer)
+        yield
 
 # --------------------------------------------------
 # 2. Initialize FastAPI
@@ -28,9 +54,10 @@ app = FastAPI(
     title="Agentic Code Reviewer API",
     description="REST API for RAG-powered PR reviews.",
     version="1.0.0",
+    lifespan=lifespan,
 )
 
-app.state.review_graph = None
+# app.state.review_graph = None # already set in lifespan
 app.state.retriever = None
 
 
@@ -64,6 +91,16 @@ def get_interrupt_payload(result: dict) -> dict | None:
     return {"interrupts": payload}
 
 
+# Request from fastapi
+def _get_review_graph(request: Request) -> Any:
+    review_graph = getattr(request.app.state, "review_graph", None)
+    if review_graph is None:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Review graph is not initialized.",
+        )
+    return review_graph
+
 # --------------------------------------------------
 # 3. GET /health
 # --------------------------------------------------
@@ -80,14 +117,21 @@ async def health_check() -> dict[str, str]:
 # 4. POST /reviews
 # --------------------------------------------------
 
+# One critical detail still before running this against AsyncPostgresSaver:
+# .invoke(...) and .get_state(...) are synchronous,
+# while AsyncPostgresSaver requires await graph.ainvoke(...) and
+# await graph.aget_state(...) inside async def routes.
+# async await
+# use aget_state() and ainvoke()
+
+#
 @app.post(
     "/reviews",
     response_model=ReviewResponse,
     status_code=status.HTTP_200_OK,
 )
-async def create_review(
-        payload: ReviewRequest,
-) -> ReviewResponse:
+async def create_review(request: Request, payload: ReviewRequest) -> ReviewResponse:
+    graph = _get_review_graph(request)
 
     retrieved_docs: list[str] = []
 
@@ -121,7 +165,7 @@ async def create_review(
         "retrieved_docs": retrieved_docs,
     }
 
-    result = graph.invoke(
+    result = await graph.ainvoke(
         initial_state,
         config=config,
     )
@@ -154,10 +198,8 @@ async def create_review(
     response_model=ReviewResponse,
     status_code=status.HTTP_200_OK,
 )
-async def resume_review(
-        payload: ResumeRequest,
-) -> ReviewResponse:
-
+async def resume_review(request : Request,  payload: ResumeRequest) -> ReviewResponse:
+    graph = _get_review_graph(request)
     config = {
         "configurable": {
             "thread_id": payload.thread_id,
@@ -165,7 +207,7 @@ async def resume_review(
     }
 
     # Ensure the requested thread exists and is paused.
-    snapshot = graph.get_state(config)
+    snapshot = await graph.aget_state(config)
 
     if snapshot is None or not snapshot.next:
         raise HTTPException(
@@ -174,7 +216,7 @@ async def resume_review(
         )
 
     # Resume the interrupted graph.
-    result = graph.invoke(
+    result = await graph.ainvoke(
         Command(
             resume={
                 "approved": payload.approved,
@@ -197,3 +239,7 @@ async def resume_review(
         interrupt_payload=interrupt_payload,
         retrieved_docs=result.get("retrieved_docs", []),
     )
+
+
+# start app
+# uv run uvicorn agentic_code_reviewer.api.app:app --reload --port 8000

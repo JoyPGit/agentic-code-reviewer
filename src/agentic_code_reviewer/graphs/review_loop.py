@@ -24,7 +24,8 @@ def analyze_node(state: ReviewState) -> dict:
             "approved": True,
         }
 
-
+# intention is to generate code that checks data at runtime,
+# must include if not data: in the generated string.
 def fix_node(state: ReviewState) -> dict:
     patched_code = (
         "if not data:\n"
@@ -36,6 +37,7 @@ def fix_node(state: ReviewState) -> dict:
 
 # 3. Define Conditional Routing
 # Literal form Typing
+# that this function can return only these two string values: "fix_node" and "__end__"
 def route_after_analysis(state: ReviewState) -> Literal["fix_node", "__end__"]:
     if state.get("approved") or state.get("attempts", 0) >= 3:
         return END
@@ -45,11 +47,12 @@ def route_after_analysis(state: ReviewState) -> Literal["fix_node", "__end__"]:
 # 4. Build and Compile the Graph
 builder = StateGraph(ReviewState)
 
+# add_node() -> registers a function with the graph.
 builder.add_node("analyze_node", analyze_node)
 builder.add_node("fix_node", fix_node)
 
 builder.add_edge(START, "analyze_node")
-# route after analysis
+# After executing analyze_node, call route_after_analysis() to decide where execution should go.
 builder.add_conditional_edges("analyze_node", route_after_analysis)
 builder.add_edge("fix_node", "analyze_node")
 
