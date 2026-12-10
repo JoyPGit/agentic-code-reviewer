@@ -9,34 +9,47 @@ from typing import Any
 
 from dotenv import load_dotenv
 
+from agentic_code_reviewer.db.init_db import init_db_schema
+from agentic_code_reviewer.db.session import engine
+
 load_dotenv()
 
 from fastapi import FastAPI, status
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
 
-from agentic_code_reviewer.api.routers import rag_router, review_router
+from agentic_code_reviewer.api.routers import rag_router, review_router, image_router
 from agentic_code_reviewer.graphs.hitl_review import build_review_graph
 from agentic_code_reviewer.rag import HybridRetriever
 from agentic_code_reviewer.rag.docs_ingestor import ingest_docs_folder
 
-DATABASE_URL = os.getenv(
-    "DATABASE_URL",
-    "postgresql://acr_user:acr_pass@localhost:5433/acr_db",
-)
+
+def get_database_url() -> str:
+    url = os.getenv("DATABASE_URL", "").strip()
+    if not url:
+        raise RuntimeError("DATABASE_URL environment variable is required.")
+    return url
+DATABASE_URL = get_database_url()
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    # Ensure pgvector extension and ORM tables (uploaded_vision_files, rag_documents) exist first
+    await asyncio.to_thread(init_db_schema)
+
     async with AsyncPostgresSaver.from_conn_string(DATABASE_URL) as checkpointer:
         await checkpointer.setup()
         app.state.review_graph = build_review_graph(checkpointer=checkpointer)
-
+        # ingest on startup
         if os.getenv("INGEST_DOCS_ON_STARTUP", "true").lower() == "true":
             app.state.startup_ingested_chunks = await asyncio.to_thread(ingest_docs_folder)
         else:
             app.state.startup_ingested_chunks = 0
 
         yield
+
+    # Dispose SQLAlchemy engine connection pool cleanly on shutdown
+    engine.dispose()
+
 
 
 app = FastAPI(
@@ -52,7 +65,7 @@ app.state.startup_ingested_chunks = 0
 
 app.include_router(review_router.router)
 app.include_router(rag_router.router)
-
+app.include_router(image_router.router)
 
 def configure_app(
     review_graph: Any,
