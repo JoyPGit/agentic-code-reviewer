@@ -1,7 +1,7 @@
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.constants import START, END
 from langgraph.graph import StateGraph
-from agentic_code_reviewer.schemas.schema import ReviewState
+from agentic_code_reviewer.schemas.reviews import ReviewState
 from typing import Literal
 
 

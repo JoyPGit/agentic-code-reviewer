@@ -22,3 +22,12 @@ class UploadedImage:
     filename: str
     mime_type: str
     data: bytes
+
+
+class StructureFromImagesResponse(BaseModel):
+    project_name: str
+    summary: str
+    tree: str
+    files: list[dict[str, Any]]
+    architecture_notes: list[str]
+    indexed_chunks: int

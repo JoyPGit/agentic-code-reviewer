@@ -9,7 +9,7 @@ from fastapi.encoders import jsonable_encoder
 from langgraph.types import Command
 
 from agentic_code_reviewer.rag import HybridRetriever
-from agentic_code_reviewer.schemas.schema import ResumeRequest, ReviewRequest, ReviewResponse
+from agentic_code_reviewer.schemas.reviews import ResumeRequest, ReviewRequest, ReviewResponse
 
 router = APIRouter(prefix="/reviews", tags=["reviews"])
 

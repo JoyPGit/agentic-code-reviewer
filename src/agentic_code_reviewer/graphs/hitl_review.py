@@ -1,12 +1,12 @@
-import operator
-from typing import TypedDict, Annotated, Literal
+from typing import Literal
 
 from langgraph.checkpoint.base import BaseCheckpointSaver
 from langgraph.checkpoint.memory import InMemorySaver
 from langgraph.constants import START, END
 from langgraph.graph import StateGraph
 from langgraph.types import Command, interrupt
-from agentic_code_reviewer.schemas.schema import PRReviewState, ReviewState
+
+from agentic_code_reviewer.schemas.reviews import PRReviewState
 
 
 # 1. Import from StateGraph form graph
