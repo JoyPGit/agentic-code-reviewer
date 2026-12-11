@@ -2,11 +2,11 @@
 
 from __future__ import annotations
 
-from typing import Any
-
+import operator
+from typing import TypedDict, Annotated, Any
 from pydantic import BaseModel, ConfigDict, Field
 
-
+# BaseModel, ConfigDict, Field validations
 class ReviewRequest(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -28,3 +28,20 @@ class ReviewResponse(BaseModel):
     findings: list[str]
     interrupt_payload: dict[str, Any] | None = None
     retrieved_docs: list[str] = Field(default_factory=list)
+
+
+class ReviewState(TypedDict):
+    code_snippet: str
+    findings: Annotated[list[str], operator.add]
+    attempts: int
+    approved: bool
+
+
+
+class PRReviewState(TypedDict):
+    pr_id: str
+    code_snippet: str
+    findings: Annotated[list[str], operator.add]
+    human_approved: bool
+    status: str
+    retrieved_docs: list[str]
